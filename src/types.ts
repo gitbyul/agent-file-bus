@@ -14,6 +14,14 @@ export type Priority = 'low' | 'normal' | 'high' | 'urgent';
 export type AgentRole = 'backend' | 'scheduler' | 'frontend';
 export type TerminalStatus = 'completed' | 'failed' | 'rejected' | 'cancelled';
 export type DeliveryStatus = 'pending' | 'claimed' | TerminalStatus | 'expired';
+export type NotificationStatus = 'pending' | 'claimed' | 'sent' | 'failed' | 'dead-letter';
+
+export interface WakePolicy {
+  enabled: boolean;
+  mode: 'codex-thread';
+  debounceMs: number;
+  maxAttempts: number;
+}
 
 export interface BusConfig {
   schemaVersion: '1.0';
@@ -28,6 +36,12 @@ export interface BusConfig {
   dispatcher: {
     lockTimeoutMs: number;
     claimLeaseMs: number;
+  };
+  notifications?: {
+    enabled: boolean;
+    claimLeaseMs: number;
+    maxAttempts: number;
+    retryDelaysMs: number[];
   };
   retention: {
     completedDays: number;
@@ -44,8 +58,32 @@ export interface AgentRegistration {
   capabilities: string[];
   enabled: boolean;
   maxConcurrentTasks: number;
+  wakePolicy?: WakePolicy;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Notification {
+  schemaVersion: '1.0';
+  notificationId: string;
+  deliveryId: string;
+  messageId: string;
+  recipientAgentId: string;
+  targetThreadUri: string;
+  messageType: MessageType;
+  senderAgentId: string;
+  status: NotificationStatus;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string;
+  nextAttemptAt: string | null;
+  attempts: number;
+  maxAttempts: number;
+  leaseOwner: string | null;
+  leaseExpiresAt: string | null;
+  externalDeliveryId: string | null;
+  lastError: SafeError | null;
+  dedupeKey: string;
 }
 
 export interface AgentRef {

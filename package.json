@@ -1,6 +1,6 @@
 {
   "name": "@gitbyul/agent-file-bus",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A durable filesystem message bus for coordinating local coding agents.",
   "type": "module",
   "main": "dist/index.js",

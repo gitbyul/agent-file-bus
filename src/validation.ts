@@ -17,17 +17,19 @@ const addFormats = (require('ajv-formats') as { default: (instance: AjvLike) => 
 const ajv = new Ajv2020({ allErrors: true });
 addFormats(ajv);
 
-let validators: Promise<{ message: ValidateFunction; agent: ValidateFunction; acknowledgement: ValidateFunction }> | undefined;
+let validators: Promise<{ message: ValidateFunction; agent: ValidateFunction; acknowledgement: ValidateFunction; notification: ValidateFunction }> | undefined;
 
 async function loadValidators() {
   validators ??= Promise.all([
     readJson<object>(path.join(root, 'schemas', 'message.schema.json')),
     readJson<object>(path.join(root, 'schemas', 'agent.schema.json')),
     readJson<object>(path.join(root, 'schemas', 'acknowledgement.schema.json')),
-  ]).then(([message, agent, acknowledgement]) => ({
+    readJson<object>(path.join(root, 'schemas', 'notification.schema.json')),
+  ]).then(([message, agent, acknowledgement, notification]) => ({
     message: ajv.compile(message),
     agent: ajv.compile(agent),
     acknowledgement: ajv.compile(acknowledgement),
+    notification: ajv.compile(notification),
   }));
   return validators;
 }
@@ -50,4 +52,8 @@ export async function validateAgent(value: unknown): Promise<void> {
 
 export async function validateAcknowledgement(value: unknown): Promise<void> {
   assertValid((await loadValidators()).acknowledgement, value, 'Acknowledgement');
+}
+
+export async function validateNotification(value: unknown): Promise<void> {
+  assertValid((await loadValidators()).notification, value, 'Notification');
 }

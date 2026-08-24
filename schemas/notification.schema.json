@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gitbyul.github.io/agent-file-bus/schemas/notification.schema.json",
+  "title": "Codex thread wake notification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "notificationId", "deliveryId", "messageId", "recipientAgentId", "targetThreadUri", "messageType", "senderAgentId", "status", "createdAt", "updatedAt", "expiresAt", "nextAttemptAt", "attempts", "maxAttempts", "leaseOwner", "leaseExpiresAt", "externalDeliveryId", "lastError", "dedupeKey"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "notificationId": { "type": "string", "format": "uuid" },
+    "deliveryId": { "type": "string", "minLength": 1 },
+    "messageId": { "type": "string", "format": "uuid" },
+    "recipientAgentId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}$" },
+    "targetThreadUri": { "type": "string", "pattern": "^codex://threads/[0-9a-f-]+$" },
+    "messageType": { "enum": ["task.request", "task.progress", "task.completed", "task.failed", "task.cancel.request", "query.request", "query.response", "system.notice"] },
+    "senderAgentId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}$" },
+    "status": { "enum": ["pending", "claimed", "sent", "failed", "dead-letter"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "nextAttemptAt": { "type": ["string", "null"], "format": "date-time" },
+    "attempts": { "type": "integer", "minimum": 0 },
+    "maxAttempts": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "leaseOwner": { "type": ["string", "null"] },
+    "leaseExpiresAt": { "type": ["string", "null"], "format": "date-time" },
+    "externalDeliveryId": { "type": ["string", "null"] },
+    "lastError": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message", "retryable"],
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" },
+            "retryable": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "dedupeKey": { "type": "string", "minLength": 1 }
+  }
+}

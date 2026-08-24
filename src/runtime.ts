@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { lstat, mkdir, readdir } from 'node:fs/promises';
 import { DEFAULT_CONFIG, RUNTIME_DIRS } from './constants.js';
-import { atomicWriteJson, readJson } from './io.js';
+import { atomicWriteJson, pathExists, readJson } from './io.js';
 import { ensureSafeRoot, inside } from './paths.js';
 import type { BusConfig } from './types.js';
 
@@ -12,9 +12,18 @@ export async function initialize(root: string, workspaceId = DEFAULT_CONFIG.work
     await mkdir(directoryPath, { recursive: true });
     if ((await lstat(directoryPath)).isSymbolicLink()) throw new Error(`Unsafe runtime directory: ${directory}`);
   }
-  const config = { ...DEFAULT_CONFIG, workspaceId };
   const configPath = inside(root, 'config', 'bus.json');
-  await atomicWriteJson(root, configPath, config);
+  const existing = await pathExists(configPath) ? await readJson<Partial<BusConfig>>(configPath) : undefined;
+  const config: BusConfig = {
+    ...DEFAULT_CONFIG,
+    ...existing,
+    workspaceId: existing?.workspaceId ?? workspaceId,
+    messages: { ...DEFAULT_CONFIG.messages, ...existing?.messages },
+    dispatcher: { ...DEFAULT_CONFIG.dispatcher, ...existing?.dispatcher },
+    notifications: { ...DEFAULT_CONFIG.notifications!, ...existing?.notifications },
+    retention: { ...DEFAULT_CONFIG.retention, ...existing?.retention },
+  };
+  await atomicWriteJson(root, configPath, config, { overwrite: true });
   return readConfig(root);
 }
 

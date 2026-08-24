@@ -38,7 +38,7 @@ export async function doctor(root: string) {
     checks.push({ name: 'registry', ok: false, detail: 'An agent registration is malformed.' });
   }
   let malformedFiles = 0;
-  for (const area of ['routing']) {
+  for (const area of ['routing', 'notifications/pending', 'notifications/claimed', 'notifications/failed']) {
     for (const file of await listJsonFiles(inside(root, area))) {
       try { await readJson(file); } catch { malformedFiles += 1; }
     }

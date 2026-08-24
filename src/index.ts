@@ -7,3 +7,4 @@ export * from './dispatcher.js';
 export * from './operations.js';
 export * from './doctor.js';
 export * from './cleanup.js';
+export * from './notifications.js';

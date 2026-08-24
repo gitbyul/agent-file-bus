@@ -5,16 +5,19 @@ import { doctor } from './doctor.js';
 import { dispatch } from './dispatcher.js';
 import { BusError, safeError } from './errors.js';
 import { createAndEnqueue } from './message.js';
+import { listNotifications, markNotificationFailed, markNotificationSent, pollNotifications } from './notifications.js';
 import { acknowledge, claim, inbox, listDeadLetters, retry } from './operations.js';
 import { resolveBusRoot } from './paths.js';
 import { registerAgent } from './registry.js';
 import { initialize } from './runtime.js';
-import { MESSAGE_TYPES, type AgentRegistration, type MessageType, type Priority, type SafeError, type TerminalStatus } from './types.js';
+import { MESSAGE_TYPES, type AgentRegistration, type MessageType, type NotificationStatus, type Priority, type SafeError, type TerminalStatus } from './types.js';
 
-interface ParsedArgs { command: string | undefined; flags: Map<string, string[]>; pretty: boolean }
+interface ParsedArgs { command: string | undefined; subcommand: string | undefined; flags: Map<string, string[]>; pretty: boolean }
 
 function parse(argv: string[]): ParsedArgs {
-  const [command, ...rest] = argv;
+  const [command, ...tail] = argv;
+  const rest = [...tail];
+  const subcommand = rest[0] && !rest[0].startsWith('--') ? rest.shift() : undefined;
   const flags = new Map<string, string[]>();
   let pretty = false;
   for (let index = 0; index < rest.length; index += 1) {
@@ -27,7 +30,7 @@ function parse(argv: string[]): ParsedArgs {
     flags.set(key, [...(flags.get(key) ?? []), value]);
     index += 1;
   }
-  return { command, flags, pretty };
+  return { command, subcommand, flags, pretty };
 }
 
 function optional(args: ParsedArgs, name: string): string | undefined {
@@ -69,6 +72,10 @@ const HELP = `agent-bus commands:
   dispatch --root PATH
   doctor --root PATH
   cleanup --root PATH
+  notifications list --root PATH [--status STATUS] [--agent ID]
+  bridge poll --root PATH --instance ID [--limit N] [--agent ID]
+  bridge mark-sent --root PATH --instance ID --notification ID [--external-id ID]
+  bridge mark-failed --root PATH --instance ID --notification ID --error-message TEXT [--retryable true|false]
 
 All commands emit JSON. Add --pretty for formatted output. AGENT_BUS_ROOT can replace --root.`;
 
@@ -80,11 +87,11 @@ async function run(args: ParsedArgs): Promise<unknown> {
       return { root, config: await initialize(root, optional(args, 'workspace-id')) };
     case 'register': {
       const value = await jsonFile(required(args, 'file')) as Partial<AgentRegistration>;
-      const { agentId, role, codexThreadUri, workspaceRoot, capabilities, enabled, maxConcurrentTasks } = value;
+      const { agentId, role, codexThreadUri, workspaceRoot, capabilities, enabled, maxConcurrentTasks, wakePolicy } = value;
       if (!agentId || !role || !codexThreadUri || !workspaceRoot || !capabilities || enabled === undefined || !maxConcurrentTasks) {
         throw new BusError('INVALID_AGENT_FILE', 'Agent file is missing a required field.');
       }
-      return registerAgent(root, { agentId, role, codexThreadUri, workspaceRoot, capabilities, enabled, maxConcurrentTasks });
+      return registerAgent(root, { agentId, role, codexThreadUri, workspaceRoot, capabilities, enabled, maxConcurrentTasks, ...(wakePolicy ? { wakePolicy } : {}) });
     }
     case 'send': {
       const type = required(args, 'type') as MessageType;
@@ -133,12 +140,31 @@ async function run(args: ParsedArgs): Promise<unknown> {
     case 'dispatch': return dispatch(root);
     case 'doctor': return doctor(root);
     case 'cleanup': return cleanup(root);
+    case 'notifications': {
+      if (args.subcommand !== 'list') throw new BusError('UNKNOWN_SUBCOMMAND', `Unknown notifications subcommand: ${args.subcommand ?? ''}`);
+      return listNotifications(root, optional(args, 'status') as NotificationStatus | undefined, optional(args, 'agent'));
+    }
+    case 'bridge': {
+      const instanceId = required(args, 'instance');
+      if (args.subcommand === 'poll') return pollNotifications(root, instanceId, integer(args, 'limit') ?? 20, optional(args, 'agent'));
+      if (args.subcommand === 'mark-sent') {
+        return markNotificationSent(root, required(args, 'notification'), instanceId, optional(args, 'external-id'));
+      }
+      if (args.subcommand === 'mark-failed') {
+        return markNotificationFailed(root, required(args, 'notification'), instanceId, {
+          code: optional(args, 'error-code') ?? 'THREAD_NOTIFICATION_FAILED',
+          message: required(args, 'error-message'),
+          retryable: optional(args, 'retryable') === 'true',
+        });
+      }
+      throw new BusError('UNKNOWN_SUBCOMMAND', `Unknown bridge subcommand: ${args.subcommand ?? ''}`);
+    }
     default: throw new BusError('UNKNOWN_COMMAND', `Unknown command: ${args.command}`);
   }
 }
 
 async function main(): Promise<void> {
-  let parsed: ParsedArgs = { command: undefined, flags: new Map(), pretty: false };
+  let parsed: ParsedArgs = { command: undefined, subcommand: undefined, flags: new Map(), pretty: false };
   try {
     parsed = parse(process.argv.slice(2));
     const result = await run(parsed);

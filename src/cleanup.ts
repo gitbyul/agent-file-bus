@@ -20,5 +20,7 @@ export async function cleanup(root: string) {
   const completed = await removeOldFiles(inside(root, 'archive'), Date.now() - config.retention.completedDays * day);
   const failed = await removeOldFiles(inside(root, 'dead-letter'), Date.now() - config.retention.failedDays * day);
   const audit = await removeOldFiles(inside(root, 'audit'), Date.now() - config.retention.auditDays * day);
-  return { completed, failed, audit };
+  const sentNotifications = await removeOldFiles(inside(root, 'notifications', 'sent'), Date.now() - config.retention.completedDays * day);
+  const failedNotifications = await removeOldFiles(inside(root, 'notifications', 'dead-letter'), Date.now() - config.retention.failedDays * day);
+  return { completed, failed, audit, sentNotifications, failedNotifications };
 }

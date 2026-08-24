@@ -6,6 +6,7 @@ import { BusError } from './errors.js';
 import { atomicWriteJson, pathExists, readJson } from './io.js';
 import { withDispatcherLock } from './lock.js';
 import { inside } from './paths.js';
+import { ensureNotification } from './notifications.js';
 import { getAgent } from './registry.js';
 import { dayPath, listJsonFiles, readConfig } from './runtime.js';
 import { validateMessage } from './validation.js';
@@ -63,6 +64,7 @@ async function routeFile(root: string, file: string, expectedSender: string, con
     return;
   }
   for (const recipient of message.recipients) {
+    const agent = await getAgent(root, recipient.agentId);
     const fileName = deliveryFileName(message.messageId, recipient.agentId);
     const pendingPath = inside(root, 'inbox', recipient.agentId, 'pending', fileName);
     const delivery: Delivery = {
@@ -85,6 +87,7 @@ async function routeFile(root: string, file: string, expectedSender: string, con
       summary.routed += 1;
       await audit(root, 'delivery.pending', 'dispatcher', { messageId: message.messageId, deliveryId: delivery.deliveryId }, { recipient: recipient.agentId });
     }
+    await ensureNotification(root, delivery, agent);
   }
   const archivePath = inside(root, 'archive', 'messages', dayPath(new Date(message.createdAt)), `${message.messageId}.json`);
   await atomicWriteJson(root, archivePath, message);
