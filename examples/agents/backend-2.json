@@ -1,0 +1,1 @@
+{"agentId":"backend-2","role":"backend","codexThreadUri":"codex://threads/01a01db4-6f59-7cd2-8f59-11c1bce8f7d7","workspaceRoot":"C:\\Users\\CMS\\Desktop\\ast\\bump\\bump_backend","capabilities":["backend.inspect","backend.test","api.contract"],"enabled":true,"maxConcurrentTasks":1}

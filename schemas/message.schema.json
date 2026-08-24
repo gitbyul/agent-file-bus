@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gitbyul.github.io/agent-file-bus/schemas/message.schema.json",
+  "title": "Agent file bus message",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "messageId", "type", "sender", "recipients", "conversationId", "correlationId", "causationId", "sequence", "priority", "createdAt", "expiresAt", "delivery", "payload", "metadata"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "messageId": { "type": "string", "format": "uuid" },
+    "type": { "enum": ["task.request", "task.progress", "task.completed", "task.failed", "task.cancel.request", "query.request", "query.response", "system.notice"] },
+    "sender": { "$ref": "#/$defs/agentRef" },
+    "recipients": { "type": "array", "minItems": 1, "maxItems": 20, "uniqueItems": true, "items": { "$ref": "#/$defs/agentRef" } },
+    "conversationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "correlationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "causationId": { "type": ["string", "null"], "maxLength": 128 },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "priority": { "enum": ["low", "normal", "high", "urgent"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "maxAttempts", "ackRequired"],
+      "properties": {
+        "mode": { "const": "at-least-once" },
+        "maxAttempts": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "ackRequired": { "const": true }
+      }
+    },
+    "payload": {},
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["traceId", "contentType", "producerVersion"],
+      "properties": {
+        "traceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "contentType": { "const": "application/json" },
+        "producerVersion": { "type": "string", "minLength": 1, "maxLength": 32 }
+      }
+    }
+  },
+  "$defs": {
+    "agentRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agentId"],
+      "properties": {
+        "agentId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}$" },
+        "instanceId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    }
+  }
+}

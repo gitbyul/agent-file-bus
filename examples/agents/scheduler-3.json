@@ -1,0 +1,1 @@
+{"agentId":"scheduler-3","role":"scheduler","codexThreadUri":"codex://threads/01a01deb-f2b1-77a1-bb11-c2fe16caf734","workspaceRoot":"C:\\Users\\CMS\\Desktop\\ast\\bump\\bump_schedule","capabilities":["scheduler.inspect","scheduler.test","data.pipeline"],"enabled":true,"maxConcurrentTasks":1}

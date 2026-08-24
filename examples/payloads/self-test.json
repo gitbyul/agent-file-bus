@@ -1,0 +1,5 @@
+{
+  "taskId": "agent-file-bus-self-test",
+  "action": "acknowledge-only",
+  "parameters": {}
+}
