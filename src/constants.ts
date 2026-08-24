@@ -1,6 +1,6 @@
 import type { BusConfig } from './types.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const AGENT_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
 export const DEFAULT_CONFIG: BusConfig = {
