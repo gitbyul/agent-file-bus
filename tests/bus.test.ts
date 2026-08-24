@@ -6,6 +6,7 @@ import {
   acknowledge,
   claim,
   createAndEnqueue,
+  createDirectHandoffs,
   dispatch,
   doctor,
   inbox,
@@ -40,6 +41,22 @@ async function fixture() {
 }
 
 describe('durable delivery', () => {
+  it('builds payload-free direct handoff prompts from the registry', async () => {
+    const { root } = await fixture();
+    const message = await createAndEnqueue(root, {
+      from: 'backend-1', to: ['frontend-1'], type: 'query.request', payload: { secretLikeValue: 'json-only-value' },
+    });
+    const handoffs = await createDirectHandoffs(root, message);
+    expect(handoffs).toHaveLength(1);
+    expect(handoffs[0]).toMatchObject({
+      messageId: message.messageId,
+      recipientAgentId: 'frontend-1',
+      targetThreadUri: 'codex://threads/01a01d7a-6a54-76d1-97fe-52721714e8d5',
+    });
+    expect(handoffs[0]!.prompt).toContain(message.messageId);
+    expect(JSON.stringify(handoffs)).not.toContain('json-only-value');
+  });
+
   it('routes, claims, and completes a message', async () => {
     const { root } = await fixture();
     const message = await createAndEnqueue(root, {

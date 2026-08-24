@@ -26,7 +26,7 @@ async function fixture() {
   const backend = path.join(base, 'backend');
   const frontend = path.join(base, 'frontend');
   await Promise.all([mkdir(backend), mkdir(frontend)]);
-  await initialize(root, 'notification-tests');
+  await initialize(root, 'notification-tests', { notificationsEnabled: true });
   await registerAgent(root, {
     agentId: 'backend-1', role: 'backend', codexThreadUri: 'codex://threads/019ff87d-6074-7c31-a2a1-cfdb61ecfe9a',
     workspaceRoot: backend, capabilities: ['backend.test'], enabled: true, maxConcurrentTasks: 1,

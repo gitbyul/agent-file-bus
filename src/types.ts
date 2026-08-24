@@ -86,6 +86,15 @@ export interface Notification {
   dedupeKey: string;
 }
 
+export interface DirectHandoff {
+  recipientAgentId: string;
+  targetThreadUri: string;
+  messageId: string;
+  senderAgentId: string;
+  messageType: MessageType;
+  prompt: string;
+}
+
 export interface AgentRef {
   agentId: string;
   instanceId?: string;

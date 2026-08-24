@@ -1,6 +1,6 @@
 # Agent File Bus
 
-`agent-file-bus` is a local, durable JSON message bus for coordinating coding agents without direct agent-to-agent messaging. It uses one immutable JSON file per message, at-least-once delivery, and a durable notification bridge for waking registered Codex tasks.
+`agent-file-bus` is a local, durable JSON message bus for coordinating coding agents. JSON files are the source of truth; a direct Codex task message carries only the generated `messageId` pointer so no polling automation or always-on Coordinator is required.
 
 ## Requirements
 
@@ -21,6 +21,7 @@ Initialize a runtime root:
 node .\dist\cli.js init `
   --root C:\Users\CMS\Desktop\ast\bump\.agent-bus `
   --workspace-id bump-workspace `
+  --notifications-enabled false `
   --pretty
 ```
 
@@ -42,6 +43,8 @@ node C:\Users\CMS\Desktop\ast\bump\agent-file-bus\dist\cli.js send `
   --from backend-1 --to frontend-1 --type task.request `
   --payload-file .\agent-request.json --pretty
 ```
+
+The `send` result contains `directHandoffs`. Send each handoff's payload-free `prompt` directly to its registry-owned `targetThreadUri`. Do not copy the JSON payload into the direct task message.
 
 Receive and claim before doing work:
 
@@ -66,39 +69,21 @@ node C:\Users\CMS\Desktop\ast\bump\agent-file-bus\dist\cli.js ack --root C:\User
 - An expired lease is returned to pending unless the maximum attempt count was reached.
 - Retryable failures use the configured exponential schedule; terminal failures remain inspectable in `dead-letter`.
 - Delivery is at least once. Handlers must use `messageId + recipientAgentId` or a stable payload task ID for idempotency.
-- A wake-enabled recipient gets a separate durable notification containing routing metadata only; message payloads are never copied into wake prompts.
-- The core CLI does not call Codex Desktop APIs. A Codex-side Coordinator claims notifications, sends a sanitized wake prompt, and marks the notification sent or failed.
-- `wake` never claims the business delivery and never grants authority. The recipient still checks its inbox, claims the message, validates scope, and ACKs it.
-- Start/end inbox checks remain a fallback if the Coordinator is paused or unavailable.
+- `send` returns one payload-free direct handoff per recipient. The sending agent delivers that prompt directly to the corresponding Codex task.
+- A direct handoff never claims the business delivery and never grants authority. The recipient still checks its inbox, claims the exact message, validates scope, and ACKs it.
+- Replies use the same flow: write the JSON response with `send`, preserve correlation/causation, then deliver the returned pointer prompt directly to the original sender task.
+- No recurring automation or separate Coordinator task is part of the default workflow.
+- Start/end inbox checks remain a recovery fallback for a missed direct pointer.
 
-## Notification bridge
+## Direct handoff workflow
 
-Enable wake behavior in an agent registration:
+1. Agent A runs `send`; the JSON request is routed to Agent B's inbox.
+2. Agent A sends the returned `directHandoffs[0].prompt` to `targetThreadUri` using Codex task messaging.
+3. Agent B reads its inbox and claims the exact `messageId` before doing work.
+4. Agent B ACKs the request.
+5. If a response is needed, Agent B runs `send` with the original `correlationId` and request `messageId` as `causationId`, then directly sends the new handoff prompt to Agent A.
 
-```json
-{"wakePolicy":{"enabled":true,"mode":"codex-thread","debounceMs":30000,"maxAttempts":5}}
-```
-
-A Coordinator claims due notifications:
-
-```powershell
-node .\dist\cli.js bridge poll `
-  --root C:\Users\CMS\Desktop\ast\bump\.agent-bus `
-  --instance codex-coordinator --limit 20 --pretty
-```
-
-After sending the sanitized prompt to the registry-owned `targetThreadUri`, it records the result:
-
-```powershell
-node .\dist\cli.js bridge mark-sent --root C:\Users\CMS\Desktop\ast\bump\.agent-bus `
-  --instance codex-coordinator --notification NOTIFICATION_ID --external-id THREAD_MESSAGE_ID --pretty
-
-node .\dist\cli.js bridge mark-failed --root C:\Users\CMS\Desktop\ast\bump\.agent-bus `
-  --instance codex-coordinator --notification NOTIFICATION_ID `
-  --error-message "Target task is temporarily unavailable." --retryable true --pretty
-```
-
-See [docs/CODEX_COORDINATOR.md](docs/CODEX_COORDINATOR.md) for the app-side flow and failure rules.
+See [docs/CODEX_DIRECT_HANDOFF.md](docs/CODEX_DIRECT_HANDOFF.md) for the exact request/response flow. The v1.1 notification bridge remains available as an explicitly enabled compatibility feature, but it is disabled by default and must not be paired with a recurring Codex automation in this workspace.
 
 ## Security boundaries
 

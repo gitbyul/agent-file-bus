@@ -4,7 +4,7 @@ import { cleanup } from './cleanup.js';
 import { doctor } from './doctor.js';
 import { dispatch } from './dispatcher.js';
 import { BusError, safeError } from './errors.js';
-import { createAndEnqueue } from './message.js';
+import { createAndEnqueue, createDirectHandoffs } from './message.js';
 import { listNotifications, markNotificationFailed, markNotificationSent, pollNotifications } from './notifications.js';
 import { acknowledge, claim, inbox, listDeadLetters, retry } from './operations.js';
 import { resolveBusRoot } from './paths.js';
@@ -51,6 +51,13 @@ function integer(args: ParsedArgs, name: string): number | undefined {
   return parsed;
 }
 
+function boolean(args: ParsedArgs, name: string): boolean | undefined {
+  const value = optional(args, name);
+  if (value === undefined) return undefined;
+  if (value !== 'true' && value !== 'false') throw new BusError('INVALID_ARGUMENT', `--${name} must be true or false.`);
+  return value === 'true';
+}
+
 async function jsonFile(file: string): Promise<unknown> {
   try { return JSON.parse(await readFile(file, 'utf8')) as unknown; }
   catch { throw new BusError('INVALID_INPUT_FILE', `Cannot read valid JSON from ${file}.`); }
@@ -61,7 +68,7 @@ function print(value: unknown, pretty: boolean): void {
 }
 
 const HELP = `agent-bus commands:
-  init --root PATH [--workspace-id ID]
+  init --root PATH [--workspace-id ID] [--notifications-enabled true|false]
   register --root PATH --file AGENT.json
   send --root PATH --from ID --to ID[,ID] --type TYPE --payload-file FILE
   inbox --root PATH --agent ID
@@ -84,7 +91,12 @@ async function run(args: ParsedArgs): Promise<unknown> {
   const root = resolveBusRoot(optional(args, 'root'));
   switch (args.command) {
     case 'init':
-      return { root, config: await initialize(root, optional(args, 'workspace-id')) };
+      return {
+        root,
+        config: await initialize(root, optional(args, 'workspace-id'), {
+          ...(boolean(args, 'notifications-enabled') === undefined ? {} : { notificationsEnabled: boolean(args, 'notifications-enabled') }),
+        }),
+      };
     case 'register': {
       const value = await jsonFile(required(args, 'file')) as Partial<AgentRegistration>;
       const { agentId, role, codexThreadUri, workspaceRoot, capabilities, enabled, maxConcurrentTasks, wakePolicy } = value;
@@ -111,7 +123,7 @@ async function run(args: ParsedArgs): Promise<unknown> {
         ...(integer(args, 'ttl') ? { ttlSeconds: integer(args, 'ttl') } : {}),
         ...(integer(args, 'max-attempts') ? { maxAttempts: integer(args, 'max-attempts') } : {}),
       });
-      return { message, dispatch: await dispatch(root) };
+      return { message, dispatch: await dispatch(root), directHandoffs: await createDirectHandoffs(root, message) };
     }
     case 'inbox': return inbox(root, required(args, 'agent'));
     case 'claim': return claim(root, required(args, 'agent'), required(args, 'instance'), optional(args, 'message'));

@@ -1,6 +1,6 @@
 import type { BusConfig } from './types.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 export const AGENT_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
 export const DEFAULT_CONFIG: BusConfig = {
@@ -18,7 +18,7 @@ export const DEFAULT_CONFIG: BusConfig = {
     claimLeaseMs: 300_000,
   },
   notifications: {
-    enabled: true,
+    enabled: false,
     claimLeaseMs: 60_000,
     maxAttempts: 5,
     retryDelaysMs: [5_000, 30_000, 120_000, 600_000, 1_800_000],

@@ -5,7 +5,11 @@ import { atomicWriteJson, pathExists, readJson } from './io.js';
 import { ensureSafeRoot, inside } from './paths.js';
 import type { BusConfig } from './types.js';
 
-export async function initialize(root: string, workspaceId = DEFAULT_CONFIG.workspaceId): Promise<BusConfig> {
+export async function initialize(
+  root: string,
+  workspaceId = DEFAULT_CONFIG.workspaceId,
+  options: { notificationsEnabled?: boolean } = {},
+): Promise<BusConfig> {
   await ensureSafeRoot(root);
   for (const directory of RUNTIME_DIRS) {
     const directoryPath = inside(root, directory);
@@ -20,7 +24,11 @@ export async function initialize(root: string, workspaceId = DEFAULT_CONFIG.work
     workspaceId: existing?.workspaceId ?? workspaceId,
     messages: { ...DEFAULT_CONFIG.messages, ...existing?.messages },
     dispatcher: { ...DEFAULT_CONFIG.dispatcher, ...existing?.dispatcher },
-    notifications: { ...DEFAULT_CONFIG.notifications!, ...existing?.notifications },
+    notifications: {
+      ...DEFAULT_CONFIG.notifications!,
+      ...existing?.notifications,
+      ...(options.notificationsEnabled === undefined ? {} : { enabled: options.notificationsEnabled }),
+    },
     retention: { ...DEFAULT_CONFIG.retention, ...existing?.retention },
   };
   await atomicWriteJson(root, configPath, config, { overwrite: true });
