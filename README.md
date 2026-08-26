@@ -93,3 +93,8 @@ See [docs/CODEX_DIRECT_HANDOFF.md](docs/CODEX_DIRECT_HANDOFF.md) for the exact r
 - Access `.agent-bus` through this CLI. Do not edit another agent's inbox, claim, ACK, or registration directly.
 
 The schemas under `schemas/` are the public v1 wire contract. Operational guidance for Codex tasks is in [docs/CODEX_ONBOARDING.md](docs/CODEX_ONBOARDING.md).
+
+## Share with another developer
+
+- Independent workspace setup and adoption guide: [docs/HANDOFF.md](docs/HANDOFF.md)
+- Copy-ready sharing prompt with environment placeholders: [docs/HANDOFF_MESSAGE.md](docs/HANDOFF_MESSAGE.md)
