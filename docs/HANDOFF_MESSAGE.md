@@ -16,7 +16,7 @@ Agent File Bus 시스템을 공유합니다.
 
 중요:
 - 기존 운영 환경의 C:\Users\CMS\Desktop\ast\bump\.agent-bus는 공유 대상이 아닙니다.
-- 기존 7개 agent ID와 Codex thread URI를 복사하거나 재사용하지 마십시오.
+- 기존 프로젝트의 agent ID와 Codex thread URI를 복사하거나 재사용하지 마십시오.
 - 자신의 workspace에 독립 .agent-bus를 초기화하고 자신의 agent들을 새로 등록해야 합니다.
 - credential, SSH private key, DB 정보와 runtime 메시지 파일은 전달하지 않습니다.
 - recurring polling Coordinator는 구성하지 않습니다.

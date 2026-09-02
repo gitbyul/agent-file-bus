@@ -8,6 +8,23 @@ const roots: string[] = [];
 afterEach(async () => Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))));
 
 describe('validation and boundaries', () => {
+  it('registers routing engine agents', async () => {
+    const base = await mkdtemp(path.join(os.tmpdir(), 'agent-file-bus-validation-'));
+    roots.push(base);
+    const root = path.join(base, '.agent-bus');
+    const workspace = path.join(base, 'routing-workspace');
+    await mkdir(workspace);
+    await initialize(root);
+
+    const registration = await registerAgent(root, {
+      agentId: 'valhalla-1', role: 'routing', codexThreadUri: 'codex://threads/01a0471a-c00d-7fc1-b367-2669babac854',
+      workspaceRoot: workspace, capabilities: ['routing.test', 'valhalla.route'], enabled: true, maxConcurrentTasks: 1,
+    });
+
+    expect(registration.role).toBe('routing');
+    expect(registration.agentId).toBe('valhalla-1');
+  });
+
   it('rejects invalid agent ids', async () => {
     const base = await mkdtemp(path.join(os.tmpdir(), 'agent-file-bus-validation-'));
     roots.push(base);

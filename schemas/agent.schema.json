@@ -8,7 +8,7 @@
   "properties": {
     "schemaVersion": { "const": "1.0" },
     "agentId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}$" },
-    "role": { "enum": ["backend", "scheduler", "frontend"] },
+    "role": { "enum": ["backend", "scheduler", "frontend", "routing"] },
     "codexThreadUri": { "type": "string", "pattern": "^codex://threads/[0-9a-f-]+$" },
     "workspaceRoot": { "type": "string", "minLength": 1 },
     "capabilities": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{1,127}$" } },

@@ -11,7 +11,7 @@ export const MESSAGE_TYPES = [
 
 export type MessageType = (typeof MESSAGE_TYPES)[number];
 export type Priority = 'low' | 'normal' | 'high' | 'urgent';
-export type AgentRole = 'backend' | 'scheduler' | 'frontend';
+export type AgentRole = 'backend' | 'scheduler' | 'frontend' | 'routing';
 export type TerminalStatus = 'completed' | 'failed' | 'rejected' | 'cancelled';
 export type DeliveryStatus = 'pending' | 'claimed' | TerminalStatus | 'expired';
 export type NotificationStatus = 'pending' | 'claimed' | 'sent' | 'failed' | 'dead-letter';

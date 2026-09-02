@@ -7,7 +7,7 @@
 공유 대상은 소스 코드와 공개 계약입니다. 다음 항목은 공유하거나 복사하지 않습니다.
 
 - 현재 개발 환경의 `.agent-bus` 런타임 데이터
-- 현재 등록된 7개 agent registry
+- 현재 프로젝트에서 사용하는 agent registry
 - inbox, claim, ACK, audit, archive, dead-letter, lock 파일
 - 기존 Codex thread URI
 - 다른 개발자의 workspace 밖 저장소 접근 권한
@@ -273,7 +273,7 @@ node .\dist\cli.js doctor --root <BUS_ROOT> --pretty
 - file-bus 자체는 Codex direct prompt 전달 성공을 추적하지 않습니다.
 - 휴면 Codex 작업을 polling으로 자동 활성화하지 않습니다.
 - 웹 대시보드와 상주 daemon은 없습니다.
-- agent role enum은 현재 `backend`, `scheduler`, `frontend`입니다. 다른 역할이 필요하면 schema와 TypeScript type을 함께 확장해야 합니다.
+- agent role enum은 현재 `backend`, `scheduler`, `frontend`, `routing`입니다. 다른 역할이 필요하면 schema와 TypeScript type을 함께 확장해야 합니다.
 - v1.1 notification bridge는 호환 목적으로 남아 있지만 기본 운영 경로가 아닙니다.
 
 ## 12. 공유 시 권장·금지 사항
@@ -288,7 +288,7 @@ node .\dist\cli.js doctor --root <BUS_ROOT> --pretty
 금지:
 
 - 현재 `.agent-bus` 디렉터리를 압축해 전달
-- 현재 7개 agent JSON을 실제 설정으로 복사
+- 현재 프로젝트의 agent JSON을 다른 환경의 실제 설정으로 복사
 - 기존 thread URI 재사용
 - SSH private key나 credential 공유
 - 공용 네트워크 드라이브에서 lock semantics 검증 없이 사용
